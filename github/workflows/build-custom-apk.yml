@@ -1,0 +1,44 @@
+name: Build Custom NuviofebTV APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-debug:
+    name: Build Full Debug APK (DV7 + FFmpeg AAR)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Generate local.properties
+        run: |
+          cat << 'EOF' > local.properties
+          DOVI_NATIVE_ENABLED=true
+          DOVI_EXTRACTOR_HOOK_READY=true
+          DOVI_ENABLE_REAL_LINK=true
+          DOVI_LIBDOVI_PREBUILT_ROOT=DV7/libdovi
+          USE_LOCAL_FFMPEG_DECODER=false
+          MDBLIST_CLIENT_ID=${{ secrets.MDBLIST_CLIENT_ID }}
+          TMDB_API_KEY=${{ secrets.TMDB_API_KEY }}
+          EOF
+
+      - name: Build Full Debug APK
+        run: ./gradlew :app:assembleFullDebug --stacktrace
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: NuviofebTV-debug-apk
+          path: app/build/outputs/apk/full/debug/*.apk
+          if-no-files-found: error
